@@ -28,7 +28,7 @@ jobs:
           STAMP=$(date -u +%Y-%m-%d)
           echo "STAMP=$STAMP" >> "$GITHUB_ENV"
           tar -czf "melert-backup-$STAMP.tar.gz" src/content src/assets src/data public/admin/config.yml exports
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: melert-backup-${{ env.STAMP }}
           path: melert-backup-*.tar.gz
