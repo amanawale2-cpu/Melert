@@ -1,0 +1,61 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import { Image } from 'astro:assets';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import PostCard from '../../../components/PostCard.astro';
+import { getPosts, type Post } from '../../../lib/posts';
+import { SITE, SITE_URL, absoluteUrl } from '../../../lib/site';
+
+export async function getStaticPaths() {
+  const [authors, posts] = await Promise.all([getCollection('authors'), getPosts()]);
+  return authors.map((author) => ({
+    params: { author: author.id },
+    props: { author, posts: posts.filter((p) => p.data.author.id === author.id || p.data.reviewer?.id === author.id) },
+  }));
+}
+interface Props { author: CollectionEntry<'authors'>; posts: Post[] }
+const { author, posts } = Astro.props;
+const a = author.data;
+const url = absoluteUrl(`/blog/author/${author.id}`);
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  url,
+  mainEntity: {
+    '@type': a.isOrganization ? 'Organization' : 'Person',
+    '@id': `${SITE_URL}/blog/author/${author.id}#author`,
+    name: a.name,
+    description: a.bio,
+    url,
+    ...(a.role && !a.isOrganization ? { jobTitle: a.role } : {}),
+    ...(a.credentials ? { hasCredential: a.credentials } : {}),
+    ...(a.sameAs.length ? { sameAs: a.sameAs } : {}),
+    ...(!a.isOrganization ? { worksFor: { '@id': `${SITE_URL}/#organization` } } : {}),
+  },
+};
+---
+<BaseLayout
+  title={`${a.name}${a.credentials ? `, ${a.credentials}` : ''} | ${SITE.siteName}`}
+  description={a.bio.slice(0, 155)}
+  noindex={posts.length === 0}
+  schema={schema}
+  styles={['/assets/blog.css', '/assets/blog-post.css']}
+>
+  <section class="blog-main">
+    <div class="loop-wrap">
+      <Breadcrumbs items={[{ name: 'Home', href: '/' }, { name: 'Blog', href: '/blog' }, { name: a.name }]} />
+      <header class="author-box author-page">
+        {a.avatar && <Image src={a.avatar} alt={a.name} width={112} height={112} class="avatar" loading="eager" />}
+        <div>
+          <h1 class="list-title">{a.name}</h1>
+          {(a.role || a.credentials) && <p class="author-role">{[a.role, a.credentials].filter(Boolean).join(' · ')}</p>}
+          <p>{a.bio}</p>
+          {a.sameAs.length > 0 && <p class="author-links">{a.sameAs.map((s) => <a href={s} rel="me noopener" target="_blank">{new URL(s).hostname.replace(/^www\./, '')}</a>)}</p>}
+        </div>
+      </header>
+      <h2 class="list-subtitle">Articles</h2>
+      <div class="post-grid">{posts.map((p) => <PostCard post={p} />)}</div>
+    </div>
+  </section>
+</BaseLayout>

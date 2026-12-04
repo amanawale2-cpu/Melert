@@ -1,0 +1,30 @@
+---
+/** Plain share links: no third-party scripts or tracking pixels. */
+export interface Props { url: string; title: string }
+const { url, title } = Astro.props;
+const u = encodeURIComponent(url);
+const t = encodeURIComponent(title);
+const links = [
+  { name: 'X', href: `https://twitter.com/intent/tweet?url=${u}&text=${t}` },
+  { name: 'LinkedIn', href: `https://www.linkedin.com/sharing/share-offsite/?url=${u}` },
+  { name: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
+  { name: 'WhatsApp', href: `https://wa.me/?text=${t}%20${u}` },
+  { name: 'Email', href: `mailto:?subject=${t}&body=${u}` },
+];
+---
+<div class="share" aria-label="Share this article">
+  <span>Share</span>
+  {links.map((l) => <a href={l.href} target="_blank" rel="noopener noreferrer">{l.name}</a>)}
+  <button type="button" data-copy={url}>Copy link</button>
+</div>
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy || location.href);
+        btn.textContent = 'Copied';
+        setTimeout(() => (btn.textContent = 'Copy link'), 2000);
+      } catch { /* clipboard unavailable */ }
+    });
+  });
+</script>

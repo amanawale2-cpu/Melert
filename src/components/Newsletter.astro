@@ -1,0 +1,21 @@
+---
+/**
+ * Newsletter signup. Works with any provider that accepts a plain HTML form POST
+ * (Buttondown, Mailchimp, ConvertKit/Kit, Beehiiv, MailerLite...). Configure in
+ * CMS → Settings → Site → Newsletter.
+ */
+import { SITE } from '../lib/site';
+const n = SITE.newsletter;
+const show = n.enabled && /^https:\/\//.test(n.formAction || '');
+---
+{show && (
+  <section class="newsletter" aria-labelledby="newsletter-title">
+    <h2 id="newsletter-title">{n.heading}</h2>
+    <p>{n.description}</p>
+    <form action={n.formAction} method="post" target="_blank">
+      <label class="visually-hidden" for="newsletter-email">Email address</label>
+      <input id="newsletter-email" type="email" name={n.emailFieldName || 'email'} required placeholder="you@example.com" autocomplete="email" />
+      <button class="loop-button" type="submit">{n.buttonLabel || 'Subscribe'}</button>
+    </form>
+  </section>
+)}

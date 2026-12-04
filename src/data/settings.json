@@ -1,0 +1,34 @@
+{
+  "siteName": "Melert",
+  "siteUrl": "https://melert.net",
+  "tagline": "Personalized food guidance for everyday health decisions.",
+  "defaultDescription": "Melert turns meal scans into clear food signals, personalized guidance, and practical next steps for your daily routine.",
+  "appStoreUrl": "https://apps.apple.com/us/app/burnloop/id6751570796",
+  "contactEmail": "contact@melert.net",
+  "postsPerPage": 9,
+  "social": {
+    "xHandle": "",
+    "profiles": []
+  },
+  "analytics": {
+    "ga4MeasurementId": "",
+    "plausibleDomain": "",
+    "vercelAnalytics": false
+  },
+  "newsletter": {
+    "enabled": false,
+    "heading": "Get one practical food idea each week",
+    "description": "Short, practical meal guidance from the Melert team. Unsubscribe any time.",
+    "formAction": "",
+    "emailFieldName": "email",
+    "buttonLabel": "Subscribe"
+  },
+  "comments": {
+    "provider": "none",
+    "giscusRepo": "",
+    "giscusRepoId": "",
+    "giscusCategory": "",
+    "giscusCategoryId": ""
+  },
+  "medicalDisclaimer": "Melert provides general educational food guidance. It does not diagnose, treat, or replace advice from a qualified healthcare professional."
+}

@@ -1,0 +1,33 @@
+/* Styles for the SEO panel inside the CMS preview iframe. */
+body{background:#fff;margin:0}
+.cms-preview{padding:20px 28px 60px;max-width:820px;margin:auto;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.cms-preview .post-header{padding:24px 0 10px}
+.cms-preview .post-cover img{width:100%;border-radius:18px;aspect-ratio:16/9;object-fit:cover}
+.seo-panel{border:1px solid #e6def5;border-radius:18px;background:#fbfaff;padding:18px;margin-bottom:26px;font-size:14px;color:#261947}
+.seo-head{display:flex;gap:16px;align-items:center}
+.seo-score{flex:0 0 66px;height:66px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff}
+.seo-score strong{font-size:22px;line-height:1}.seo-score span{font-size:10px;letter-spacing:.12em}
+.seo-score.good{background:#2f8f4e}.seo-score.ok{background:#d08a17}.seo-score.bad{background:#c43d3d}
+.seo-summary p{margin:0 0 4px}.seo-stats{color:#716989;font-size:12.5px}
+.seo-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 10px}
+.seo-tabs button{border:1px solid #e1d8f3;background:#fff;color:#4c4266;border-radius:99px;padding:6px 12px;font:inherit;font-size:12.5px;cursor:pointer}
+.seo-tabs button.active{background:#6946be;border-color:#6946be;color:#fff}
+.seo-list{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}
+.seo-check{display:flex;gap:10px;padding:10px 4px;border-bottom:1px solid #eee9f6}
+.seo-check p{margin:2px 0}.seo-fix{color:#716989;font-size:13px}
+.seo-group{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:#8b7fb0}
+.seo-icon{flex:0 0 22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;margin-top:2px}
+.seo-check.fail .seo-icon{background:#c43d3d}.seo-check.warn .seo-icon{background:#d08a17}.seo-check.pass .seo-icon{background:#2f8f4e}
+.seo-empty,.seo-note{color:#716989;margin:8px 4px}
+.seo-previews{display:grid;gap:16px}
+.serp{display:flex;flex-direction:column;gap:2px;padding:14px 16px;background:#fff;border:1px solid #eee;border-radius:12px;font-family:Arial,sans-serif}
+.serp-site{font-size:14px;color:#202124}.serp-url{font-size:12px;color:#4d5156}
+.serp-title{font-size:20px;color:#1a0dab;line-height:1.3;margin-top:4px}.serp-desc{font-size:14px;color:#4d5156;line-height:1.5}
+.social-card{border:1px solid #e3e3e3;border-radius:12px;overflow:hidden;background:#fff;max-width:520px}
+.social-img{aspect-ratio:1200/630;background:#eee center/cover no-repeat}.social-img.empty{display:grid;place-items:center;color:#999}
+.social-body{padding:10px 14px;font-family:Arial,sans-serif}.social-body span{font-size:11px;color:#65676b}
+.social-body strong{display:block;font-size:15px;margin:3px 0}.social-body p{margin:0;font-size:13px;color:#65676b;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.seo-links ul{list-style:none;margin:0;padding:0}
+.seo-links li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid #eee9f6}
+.seo-links li span{display:block;font-size:12px;color:#716989}
+.seo-links button{border:1px solid #d6c9f6;background:#fff;color:#4a2d99;border-radius:99px;padding:6px 12px;cursor:pointer;font:inherit;font-size:12px;white-space:nowrap}

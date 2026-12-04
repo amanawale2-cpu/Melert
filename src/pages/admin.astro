@@ -1,0 +1,32 @@
+---
+// Decap CMS editor at /admin. Rendered as a page so /admin works the same locally and on Vercel.
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Melert CMS</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link href="/admin/config.yml" type="text/yaml" rel="cms-config-url" />
+  <script is:inline>window.CMS_MANUAL_INIT = true;</script>
+  <!-- Pinned version + Subresource Integrity: the browser refuses the file if it was tampered with. -->
+  <script is:inline
+    src="https://unpkg.com/decap-cms@3.19.0/dist/decap-cms.js"
+    integrity="sha384-MAdObDadoqoePDQvPhzv1agDE3KloGTIeks4xnidQUtcLLejonvqG0S6cAMuNa2D"
+    crossorigin="anonymous"></script>
+</head>
+<body>
+  <script is:inline type="module">
+    import { registerMelertCms } from '/admin/seo-panel.js';
+    registerMelertCms(window.CMS);
+    window.CMS.init({
+      config: {
+        // Log in through this site's own /api/auth, so preview deployments work too.
+        backend: { base_url: window.location.origin },
+      },
+    });
+  </script>
+</body>
+</html>

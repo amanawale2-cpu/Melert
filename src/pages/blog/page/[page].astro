@@ -1,0 +1,32 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import BlogList from '../../../components/BlogList.astro';
+import { getPosts, type Post } from '../../../lib/posts';
+import { SITE } from '../../../lib/site';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  const featured = posts.find((p) => p.data.featured) ?? posts[0];
+  const rest = posts.filter((p) => p !== featured);
+  const perPage = SITE.postsPerPage || 9;
+  const lastPage = Math.max(1, Math.ceil(rest.length / perPage));
+  return Array.from({ length: Math.max(0, lastPage - 1) }, (_, i) => i + 2).map((page) => ({
+    params: { page: String(page) },
+    props: { posts: rest.slice((page - 1) * perPage, page * perPage), page, lastPage },
+  }));
+}
+interface Props { posts: Post[]; page: number; lastPage: number }
+const { posts, page, lastPage } = Astro.props;
+---
+<BaseLayout
+  title={`${SITE.siteName} Journal, page ${page} | Everyday food guidance`}
+  description={`Page ${page} of practical articles from ${SITE.siteName} about meal decisions and everyday food guidance.`}
+  styles={['/assets/blog.css', '/assets/blog-post.css']}
+>
+  <section class="blog-main">
+    <div class="loop-wrap">
+      <h1 class="list-title">All articles, page {page}</h1>
+      <BlogList posts={posts} currentPage={page} lastPage={lastPage} />
+    </div>
+  </section>
+</BaseLayout>

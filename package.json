@@ -1,0 +1,28 @@
+{
+  "name": "melert-site",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "cms": "decap-server",
+    "build": "astro build",
+    "preview": "astro preview",
+    "seo:check": "node scripts/seo-lint.mjs",
+    "export": "node scripts/export-content.mjs",
+    "due-posts": "node scripts/due-posts.mjs"
+  },
+  "dependencies": {
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/vercel": "^12.0.0",
+    "astro": "^7.4.14",
+    "gray-matter": "^4.0.3",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "decap-server": "^3.12.0"
+  }
+}

@@ -1,0 +1,226 @@
+# Melert CMS (Decap CMS) — https://decapcms.org/docs/configuration-options/
+# Editors sign in at https://melert.net/admin with their GitHub account.
+# Every save is a git commit, so the full revision history lives in GitHub.
+
+backend:
+  name: github
+  repo: amanawale2-cpu/Melert
+  branch: main
+  auth_endpoint: api/auth          # base_url is set to the current site in admin/index.html
+  squash_merges: true
+  preview_context: Vercel          # GitHub status check that carries the Vercel preview URL
+  commit_messages:
+    create: 'content: create {{collection}} "{{slug}}"'
+    update: 'content: update {{collection}} "{{slug}}"'
+    delete: 'content: delete {{collection}} "{{slug}}"'
+    uploadMedia: 'media: upload "{{path}}"'
+    deleteMedia: 'media: delete "{{path}}"'
+    openAuthoring: '{{message}}'
+
+# Draft → In review → Ready → Publish. Each post is a pull request until published,
+# so writers can save unfinished work and editors approve before anything goes live.
+publish_mode: editorial_workflow
+
+# `npx decap-server` + `npm run dev` lets you use the CMS locally without logging in.
+local_backend: true
+
+site_url: https://melert.net
+display_url: https://melert.net
+logo_url: /assets/melert-logo.svg
+
+# Central media library. Images uploaded here are compressed, resized and converted
+# to WebP/AVIF automatically at build time.
+media_folder: src/assets/blog
+public_folder: ../../assets/blog
+
+slug:
+  encoding: ascii
+  clean_accents: true
+  sanitize_replacement: '-'
+
+collections:
+  # ------------------------------------------------------------------ POSTS
+  - name: blog
+    label: Blog posts
+    label_singular: Post
+    description: 'Write and publish articles. The SEO panel in the preview pane checks the post as you type.'
+    folder: src/content/blog
+    create: true
+    extension: md
+    format: frontmatter
+    slug: '{{slug}}'
+    identifier_field: title
+    summary: '{{title}} · {{publishDate | date("MMM D, YYYY")}}{{draft | ternary(" · DRAFT", "")}}'
+    sortable_fields: ['publishDate', 'title', 'category']
+    view_filters:
+      - { label: Drafts, field: draft, pattern: true }
+      - { label: Featured, field: featured, pattern: true }
+    view_groups:
+      - { label: Category, field: category }
+      - { label: Year, field: publishDate, pattern: '\d{4}' }
+    preview_path: 'blog/{{slug}}'
+    fields:
+      - { label: Title (H1), name: title, widget: string, hint: 'The headline readers see. Clear and specific beats clever.' }
+      - label: URL slug
+        name: slug
+        widget: string
+        required: false
+        pattern: ['^[a-z0-9]+(?:-[a-z0-9]+)*$', 'Lowercase letters, numbers and hyphens only']
+        hint: 'The address: melert.net/blog/<slug>. Leave blank to use the title. Changing it after publishing breaks links, so add a redirect in Settings → Redirects.'
+      - label: Meta description
+        name: description
+        widget: text
+        hint: 'Shown in Google results and social cards. 1-2 sentences, about 120-160 characters, saying what the reader will get.'
+      - { label: Focus keyword, name: focusKeyword, widget: string, required: false, hint: 'The main search phrase this post should rank for, e.g. "low sodium lunch ideas".' }
+      - { label: SEO title, name: metaTitle, widget: string, required: false, hint: 'Overrides the <title> tag. Leave blank to use "Title | Melert". Keep the key meaning in ~60 characters.' }
+      - label: Key takeaways
+        name: summary
+        widget: list
+        required: false
+        hint: '2-4 one-sentence answers shown at the top. Readers skim these, and AI search engines quote them.'
+        field: { label: Takeaway, name: item, widget: string }
+      - label: Body
+        name: body
+        widget: markdown
+        modes: [rich_text, raw]
+        editor_components: [image, figure, youtube, callout, code-block]
+        hint: 'Start with H2 (the title is the H1). Never skip levels. Link to 3-10 related Melert pages.'
+      - { label: Cover image, name: cover, widget: image, hint: 'At least 1600×900. Used at the top of the post, in cards and (cropped to 1200×630) in social shares.' }
+      - { label: Cover image alt text, name: coverAlt, widget: string, hint: 'Describe what the image shows for screen readers and image search.' }
+      - { label: Category, name: category, widget: relation, collection: categories, search_fields: [name], value_field: '{{slug}}', display_fields: [name] }
+      - { label: Tags, name: tags, widget: list, required: false, hint: 'Comma-separated, e.g. breakfast, fiber, meal prep. Use 2-5.' }
+      - { label: Author, name: author, widget: relation, collection: authors, search_fields: [name], value_field: '{{slug}}', display_fields: [name], default: melert-editorial }
+      - { label: Expert reviewer, name: reviewer, widget: relation, collection: authors, search_fields: [name], value_field: '{{slug}}', display_fields: [name], required: false, hint: 'Strongly recommended for health topics (E-E-A-T). Shown on the post and in schema.' }
+      - { label: Reviewed on, name: reviewedDate, widget: datetime, required: false, picker_utc: false }
+      - { label: Publish date, name: publishDate, widget: datetime, default: '{{now}}', picker_utc: false, hint: 'Set a future date to schedule. The post goes live automatically within an hour of this time once it is published from the workflow.' }
+      - { label: Last updated, name: updatedDate, widget: datetime, required: false, picker_utc: false, hint: 'Set when you make a meaningful content update. Shown to readers and used for dateModified.' }
+      - { label: Draft, name: draft, widget: boolean, default: false, hint: 'Drafts never appear on the live site, even if merged.' }
+      - { label: Featured, name: featured, widget: boolean, default: false, hint: 'Pins the post to the top of the blog page.' }
+      - label: FAQ
+        name: faqs
+        widget: list
+        required: false
+        summary: '{{fields.question}}'
+        hint: 'Real questions readers ask. Rendered on the page and as FAQPage structured data.'
+        fields:
+          - { label: Question, name: question, widget: string }
+          - { label: Answer, name: answer, widget: text }
+      - label: Sources
+        name: sources
+        widget: list
+        required: false
+        summary: '{{fields.title}}'
+        hint: 'Cite authoritative sources (CDC, NIH, NHS, ADA, AHA, peer-reviewed journals). Required for health topics.'
+        fields:
+          - { label: Title, name: title, widget: string }
+          - { label: URL, name: url, widget: string, pattern: ['^https://', 'Must start with https://'] }
+          - { label: Publisher, name: publisher, widget: string, required: false }
+      - { label: Social image override, name: ogImage, widget: image, required: false, hint: 'Optional. Defaults to the cover image.' }
+      - { label: Canonical URL (advanced), name: canonical, widget: string, required: false, hint: 'Leave blank. Only set when this post is republished from another site.' }
+      - { label: Hide from search engines (noindex), name: noindex, widget: boolean, default: false }
+
+  # ---------------------------------------------------------------- AUTHORS
+  - name: authors
+    label: Authors & reviewers
+    label_singular: Author
+    folder: src/content/authors
+    create: true
+    extension: json
+    format: json
+    slug: '{{slug}}'
+    identifier_field: name
+    summary: '{{name}}{{credentials | ternary(", ", "")}}{{credentials}}'
+    fields:
+      - { label: Name, name: name, widget: string }
+      - { label: Role / job title, name: role, widget: string, required: false, hint: 'e.g. Registered Dietitian, Editor' }
+      - { label: Credentials, name: credentials, widget: string, required: false, hint: 'e.g. RD, CDCES, MD' }
+      - { label: Bio, name: bio, widget: text, hint: 'Experience and qualifications that make this person trustworthy on the topic.' }
+      - { label: Photo, name: avatar, widget: image, required: false }
+      - label: Profiles (sameAs)
+        name: sameAs
+        widget: list
+        required: false
+        hint: 'LinkedIn, professional registry, personal site. Helps search engines confirm identity.'
+        field: { label: URL, name: url, widget: string }
+      - { label: This is an organization, not a person, name: isOrganization, widget: boolean, default: false }
+
+  # ------------------------------------------------------------- CATEGORIES
+  - name: categories
+    label: Categories
+    label_singular: Category
+    folder: src/content/categories
+    create: true
+    extension: json
+    format: json
+    slug: '{{slug}}'
+    identifier_field: name
+    fields:
+      - { label: Name, name: name, widget: string }
+      - { label: Description, name: description, widget: text, hint: 'Shown at the top of the category page and used as its meta description.' }
+      - { label: Health topic (YMYL), name: healthTopic, widget: boolean, default: false, hint: 'Turns on stricter source/reviewer checks and the health disclaimer.' }
+
+  # --------------------------------------------------------------- SETTINGS
+  - name: settings
+    label: Settings
+    editor: { preview: false }
+    files:
+      - name: site
+        label: Site, analytics, newsletter & comments
+        file: src/data/settings.json
+        fields:
+          - { label: Site name, name: siteName, widget: string }
+          - { label: Site URL, name: siteUrl, widget: string }
+          - { label: Tagline, name: tagline, widget: string }
+          - { label: Default meta description, name: defaultDescription, widget: text }
+          - { label: App Store URL, name: appStoreUrl, widget: string }
+          - { label: Contact email, name: contactEmail, widget: string }
+          - { label: Posts per page, name: postsPerPage, widget: number, value_type: int, min: 3, max: 30 }
+          - label: Social
+            name: social
+            widget: object
+            fields:
+              - { label: X (Twitter) handle, name: xHandle, widget: string, required: false }
+              - { label: Profile URLs, name: profiles, widget: list, required: false, field: { label: URL, name: url, widget: string } }
+          - label: Analytics
+            name: analytics
+            widget: object
+            hint: 'Scripts load only for the providers you fill in, and only on the live site.'
+            fields:
+              - { label: Google Analytics 4 measurement ID, name: ga4MeasurementId, widget: string, required: false, hint: 'Looks like G-XXXXXXXXXX' }
+              - { label: Plausible domain, name: plausibleDomain, widget: string, required: false, hint: 'e.g. melert.net' }
+              - { label: Vercel Web Analytics, name: vercelAnalytics, widget: boolean, default: false, hint: 'Enable Web Analytics in the Vercel dashboard first.' }
+          - label: Newsletter
+            name: newsletter
+            widget: object
+            hint: 'Works with any provider that gives you an HTML form action URL (Buttondown, Kit, Mailchimp, Beehiiv, MailerLite).'
+            fields:
+              - { label: Show signup form, name: enabled, widget: boolean, default: false }
+              - { label: Heading, name: heading, widget: string }
+              - { label: Description, name: description, widget: text }
+              - { label: Form action URL, name: formAction, widget: string, required: false }
+              - { label: Email field name, name: emailFieldName, widget: string, default: email }
+              - { label: Button label, name: buttonLabel, widget: string, default: Subscribe }
+          - label: Comments
+            name: comments
+            widget: object
+            hint: 'Giscus stores comments in GitHub Discussions. Get the IDs at https://giscus.app'
+            fields:
+              - { label: Provider, name: provider, widget: select, options: [none, giscus], default: none }
+              - { label: Repository (owner/name), name: giscusRepo, widget: string, required: false }
+              - { label: Repository ID, name: giscusRepoId, widget: string, required: false }
+              - { label: Discussion category, name: giscusCategory, widget: string, required: false }
+              - { label: Discussion category ID, name: giscusCategoryId, widget: string, required: false }
+          - { label: Health disclaimer, name: medicalDisclaimer, widget: text }
+      - name: redirects
+        label: Redirects
+        file: src/data/redirects.json
+        fields:
+          - label: Redirects
+            name: redirects
+            widget: list
+            summary: '{{fields.from}} → {{fields.to}}'
+            hint: 'Add one whenever you change a slug or delete a post, so old links and rankings carry over.'
+            fields:
+              - { label: From (old path), name: from, widget: string, pattern: ['^/', 'Start with /'], hint: 'e.g. /blog/old-slug' }
+              - { label: To (new path or URL), name: to, widget: string, hint: 'e.g. /blog/new-slug' }
+              - { label: Permanent (301), name: permanent, widget: boolean, default: true, hint: 'Turn off only for temporary moves (302).' }

@@ -1,0 +1,33 @@
+---
+import { SITE } from '../lib/site';
+const path = Astro.url.pathname;
+const isBlog = path === '/blog' || path.startsWith('/blog/');
+---
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="loop-nav" data-nav>
+  <div class="loop-wrap nav-inner">
+    <a class="loop-brand" href="/" aria-label={`${SITE.siteName} home`}>
+      <img class="melert-wordmark" src="/assets/melert-logo.svg" alt={`${SITE.siteName} logo`} width="132" height="36" />
+    </a>
+    <nav class="loop-links" id="site-nav" aria-label="Main navigation">
+      <a href="/#how">How it works</a>
+      <a href="/#conditions">Conditions we support</a>
+      <a href="/blog" aria-current={isBlog ? 'page' : undefined}>Blog</a>
+      <a class="loop-button small mobile-cta" href={SITE.appStoreUrl}>Download now</a>
+    </nav>
+    <div class="loop-actions">
+      <a href={SITE.appStoreUrl} class="loop-button small">Download now</a>
+      <button class="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Open menu">☰</button>
+    </div>
+  </div>
+</header>
+<script>
+  const nav = document.querySelector('[data-nav]');
+  const toggle = nav?.querySelector('.menu-toggle');
+  toggle?.addEventListener('click', () => {
+    const open = nav!.classList.toggle('is-open');
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    toggle.textContent = open ? '✕' : '☰';
+  });
+</script>

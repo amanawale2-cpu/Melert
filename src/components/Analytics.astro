@@ -1,0 +1,20 @@
+---
+/** Loads only the analytics providers configured in CMS → Settings → Site. */
+import { SITE } from '../lib/site';
+const { ga4MeasurementId, plausibleDomain, vercelAnalytics } = SITE.analytics;
+const ga = /^G-[A-Z0-9]+$/.test(ga4MeasurementId || '') ? ga4MeasurementId : '';
+const isProd = import.meta.env.PROD;
+---
+{isProd && ga && (
+  <>
+    <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${ga}`}></script>
+    <script is:inline define:vars={{ ga }}>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', ga, { anonymize_ip: true });
+    </script>
+  </>
+)}
+{isProd && plausibleDomain && <script is:inline defer data-domain={plausibleDomain} src="https://plausible.io/js/script.js"></script>}
+{isProd && vercelAnalytics && <script is:inline defer src="/_vercel/insights/script.js"></script>}

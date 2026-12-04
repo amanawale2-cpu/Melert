@@ -1,0 +1,14 @@
+# Who must approve changes before they can be merged (enforced by branch protection).
+# Replace the handles with your GitHub usernames or teams, e.g. @melert/editors.
+
+# Default: admins
+*                         @amanawale2-cpu
+
+# Blog content: editors approve what writers submit
+/src/content/             @amanawale2-cpu
+/src/assets/blog/         @amanawale2-cpu
+
+# Site settings, redirects, CMS config, code and workflows: admins only
+/src/data/                @amanawale2-cpu
+/public/admin/            @amanawale2-cpu
+/.github/                 @amanawale2-cpu

@@ -1,0 +1,47 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import BlogList from '../../../components/BlogList.astro';
+import { getPosts, type Post } from '../../../lib/posts';
+import { SITE, SITE_URL, absoluteUrl } from '../../../lib/site';
+
+export async function getStaticPaths() {
+  const [categories, posts] = await Promise.all([getCollection('categories'), getPosts()]);
+  return categories.map((category) => ({
+    params: { category: category.id },
+    props: { category, posts: posts.filter((p) => p.data.category.id === category.id) },
+  }));
+}
+interface Props { category: CollectionEntry<'categories'>; posts: Post[] }
+const { category, posts } = Astro.props;
+const url = absoluteUrl(`/blog/category/${category.id}`);
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+    { '@type': 'ListItem', position: 2, name: 'Blog', item: absoluteUrl('/blog') },
+    { '@type': 'ListItem', position: 3, name: category.data.name, item: url },
+  ],
+};
+---
+<!-- Empty categories are noindex so search engines never see thin pages. -->
+<BaseLayout
+  title={`${category.data.name} articles | ${SITE.siteName}`}
+  description={category.data.description}
+  noindex={posts.length === 0}
+  schema={schema}
+  styles={['/assets/blog.css', '/assets/blog-post.css']}
+>
+  <section class="blog-main">
+    <div class="loop-wrap">
+      <Breadcrumbs items={[{ name: 'Home', href: '/' }, { name: 'Blog', href: '/blog' }, { name: category.data.name }]} />
+      <header class="list-header">
+        <h1 class="list-title">{category.data.name}</h1>
+        <p>{category.data.description}</p>
+      </header>
+      <BlogList posts={posts} activeCategory={category.id} />
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,32 @@
+name: CI (SEO check + build)
+
+# Runs on every CMS pull request (each post in the editorial workflow is a PR)
+# and on main. A post with blocking SEO problems cannot be merged when branch
+# protection requires this check.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: SEO check (same rules as the CMS panel)
+        run: npm run seo:check
+      - name: Build site (validates every post's fields, images and links between entries)
+        run: npm run build

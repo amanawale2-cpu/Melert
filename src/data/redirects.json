@@ -1,0 +1,10 @@
+{
+  "redirects": [
+    { "from": "/index.html", "to": "/", "permanent": true },
+    { "from": "/blog.html", "to": "/blog", "permanent": true },
+    { "from": "/diabetes.html", "to": "/diabetes", "permanent": true },
+    { "from": "/cholesterol.html", "to": "/cholesterol", "permanent": true },
+    { "from": "/high-blood-pressure.html", "to": "/high-blood-pressure", "permanent": true },
+    { "from": "/privacy.html", "to": "/privacy", "permanent": true }
+  ]
+}

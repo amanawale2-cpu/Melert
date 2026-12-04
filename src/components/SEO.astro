@@ -1,0 +1,76 @@
+---
+/**
+ * All <head> SEO tags: title, description, canonical, robots, Open Graph,
+ * Twitter Card, RSS discovery and JSON-LD structured data.
+ */
+import { SITE, absoluteUrl } from '../lib/site';
+
+export interface Props {
+  title: string;
+  description?: string;
+  canonical?: string | null;
+  image?: string | null;
+  imageAlt?: string | null;
+  imageWidth?: number;
+  imageHeight?: number;
+  type?: 'website' | 'article';
+  noindex?: boolean;
+  publishedTime?: Date;
+  modifiedTime?: Date;
+  section?: string;
+  tags?: string[];
+  schema?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const {
+  title,
+  description = SITE.defaultDescription,
+  canonical,
+  image,
+  imageAlt,
+  imageWidth = 1200,
+  imageHeight = 630,
+  type = 'website',
+  noindex = false,
+  publishedTime,
+  modifiedTime,
+  section,
+  tags = [],
+  schema,
+} = Astro.props;
+
+const canonicalUrl = canonical || absoluteUrl(Astro.url.pathname);
+const ogImage = absoluteUrl(image || '/og-default.jpg');
+const xHandle = SITE.social?.xHandle ? `@${SITE.social.xHandle.replace(/^@/, '')}` : '';
+const schemas = schema ? (Array.isArray(schema) ? schema : [schema]) : [];
+---
+<title>{title}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonicalUrl} />
+<meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1'} />
+
+<meta property="og:site_name" content={SITE.siteName} />
+<meta property="og:locale" content="en_US" />
+<meta property="og:type" content={type} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonicalUrl} />
+<meta property="og:image" content={ogImage} />
+<meta property="og:image:width" content={String(imageWidth)} />
+<meta property="og:image:height" content={String(imageHeight)} />
+{imageAlt && <meta property="og:image:alt" content={imageAlt} />}
+{publishedTime && <meta property="article:published_time" content={publishedTime.toISOString()} />}
+{modifiedTime && <meta property="article:modified_time" content={modifiedTime.toISOString()} />}
+{section && <meta property="article:section" content={section} />}
+{tags.map((tag) => <meta property="article:tag" content={tag} />)}
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title.slice(0, 70)} />
+<meta name="twitter:description" content={description.slice(0, 200)} />
+<meta name="twitter:image" content={ogImage} />
+{imageAlt && <meta name="twitter:image:alt" content={imageAlt} />}
+{xHandle && <meta name="twitter:site" content={xHandle} />}
+
+<link rel="alternate" type="application/rss+xml" title={`${SITE.siteName} blog`} href="/rss.xml" />
+<link rel="sitemap" href="/sitemap.xml" />
+{schemas.map((s) => <script type="application/ld+json" set:html={JSON.stringify(s)} />)}

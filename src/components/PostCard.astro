@@ -1,0 +1,27 @@
+---
+import { Image } from 'astro:assets';
+import { getEntry } from 'astro:content';
+import { postUrl, type Post } from '../lib/posts';
+import { formatDate } from '../lib/site';
+
+export interface Props { post: Post; eager?: boolean }
+const { post, eager = false } = Astro.props;
+const category = await getEntry(post.data.category);
+const isDraft = post.data.draft;
+const isScheduled = !isDraft && post.data.publishDate.getTime() > Date.now();
+---
+<article class="post-card">
+  <a class="post-card-image" href={postUrl(post)} tabindex="-1" aria-hidden="true">
+    <Image src={post.data.cover} alt="" width={720} height={405} fit="cover" loading={eager ? 'eager' : 'lazy'} />
+  </a>
+  <div class="post-card-body">
+    <div class="post-card-meta">
+      {category && <a class="article-label" href={`/blog/category/${category.id}`}>{category.data.name}</a>}
+      {isDraft && <span class="status-pill">Draft</span>}
+      {isScheduled && <span class="status-pill">Scheduled</span>}
+    </div>
+    <h3><a href={postUrl(post)}>{post.data.title}</a></h3>
+    <p>{post.data.description}</p>
+    <time datetime={post.data.publishDate.toISOString()}>{formatDate(post.data.publishDate)}</time>
+  </div>
+</article>

@@ -1,0 +1,246 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import PostCard from '../../components/PostCard.astro';
+import ShareButtons from '../../components/ShareButtons.astro';
+import Newsletter from '../../components/Newsletter.astro';
+import Comments from '../../components/Comments.astro';
+import { getPosts, isPublished, lastModified, postUrl, readingMinutes, relatedPosts, resolvePost, tagSlug, type Post } from '../../lib/posts';
+import { SITE, SITE_URL, absoluteUrl, formatDate } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post, all: posts } }));
+}
+
+interface Props { post: Post; all: Post[] }
+const { post, all } = Astro.props;
+const d = post.data;
+const { Content, headings } = await render(post);
+const { author, reviewer, category } = await resolvePost(post);
+
+const url = absoluteUrl(postUrl(post));
+const canonical = d.canonical || url;
+const modified = lastModified(post);
+const minutes = readingMinutes(post.body);
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const related = relatedPosts(post, all.filter((p) => isPublished(p) || import.meta.env.DEV));
+const unpublished = !isPublished(post);
+
+// Social image: 1200×630 crop from the OG override or the cover.
+const og = await getImage({ src: d.ogImage ?? d.cover, width: 1200, height: 630, fit: 'cover', format: 'jpg', quality: 80 });
+const ogUrl = absoluteUrl(og.src);
+const schemaImages = await Promise.all(
+  [
+    [1200, 1200],
+    [1200, 900],
+    [1200, 675],
+  ].map(async ([w, h]) => absoluteUrl((await getImage({ src: d.cover, width: w, height: h, fit: 'cover', format: 'jpg', quality: 80 })).src)),
+);
+
+const personSchema = (entry: typeof author, id: string) =>
+  entry
+    ? {
+        '@type': entry.data.isOrganization ? 'Organization' : 'Person',
+        '@id': id,
+        name: entry.data.name,
+        url: absoluteUrl(`/blog/author/${entry.id}`),
+        ...(entry.data.role && !entry.data.isOrganization ? { jobTitle: entry.data.role } : {}),
+        ...(entry.data.credentials ? { hasCredential: entry.data.credentials } : {}),
+        description: entry.data.bio,
+        ...(entry.data.sameAs.length ? { sameAs: entry.data.sameAs } : {}),
+      }
+    : undefined;
+
+const authorId = `${SITE_URL}/blog/author/${author?.id}#author`;
+const reviewerId = reviewer ? `${SITE_URL}/blog/author/${reviewer.id}#author` : undefined;
+
+const graph: Record<string, unknown>[] = [
+  {
+    '@type': 'WebPage',
+    '@id': `${url}#webpage`,
+    url,
+    name: d.metaTitle || d.title,
+    description: d.description,
+    isPartOf: { '@id': `${SITE_URL}/#website` },
+    breadcrumb: { '@id': `${url}#breadcrumb` },
+    primaryImageOfPage: { '@type': 'ImageObject', url: schemaImages[0] },
+    datePublished: d.publishDate.toISOString(),
+    dateModified: modified.toISOString(),
+    inLanguage: 'en-US',
+    ...(reviewer ? { reviewedBy: { '@id': reviewerId }, lastReviewed: (d.reviewedDate ?? modified).toISOString().slice(0, 10) } : {}),
+  },
+  {
+    '@type': 'BlogPosting',
+    '@id': `${url}#article`,
+    mainEntityOfPage: { '@id': `${url}#webpage` },
+    headline: d.title.slice(0, 110),
+    description: d.description,
+    image: schemaImages,
+    datePublished: d.publishDate.toISOString(),
+    dateModified: modified.toISOString(),
+    author: { '@id': authorId },
+    publisher: { '@id': `${SITE_URL}/#organization` },
+    articleSection: category?.data.name,
+    keywords: [d.focusKeyword, ...d.tags].filter(Boolean).join(', '),
+    wordCount: post.body?.split(/\s+/).filter(Boolean).length,
+    inLanguage: 'en-US',
+    ...(d.sources.length ? { citation: d.sources.map((s) => ({ '@type': 'CreativeWork', name: s.title, url: s.url, ...(s.publisher ? { publisher: s.publisher } : {}) })) } : {}),
+  },
+  personSchema(author, authorId)!,
+  ...(reviewer && reviewer.id !== author?.id ? [personSchema(reviewer, reviewerId!)!] : []),
+  {
+    '@type': 'BreadcrumbList',
+    '@id': `${url}#breadcrumb`,
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: 'Blog', item: absoluteUrl('/blog') },
+      ...(category ? [{ '@type': 'ListItem', position: 3, name: category.data.name, item: absoluteUrl(`/blog/category/${category.id}`) }] : []),
+      { '@type': 'ListItem', position: category ? 4 : 3, name: d.title },
+    ],
+  },
+];
+if (d.faqs.length) {
+  graph.push({
+    '@type': 'FAQPage',
+    '@id': `${url}#faq`,
+    mainEntity: d.faqs.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })),
+  });
+}
+const schema = { '@context': 'https://schema.org', '@graph': graph };
+---
+<BaseLayout
+  title={d.metaTitle || `${d.title} | ${SITE.siteName}`}
+  description={d.description}
+  canonical={canonical}
+  image={ogUrl}
+  imageAlt={d.coverAlt}
+  type="article"
+  noindex={d.noindex || unpublished}
+  publishedTime={d.publishDate}
+  modifiedTime={modified}
+  section={category?.data.name}
+  tags={d.tags}
+  schema={schema}
+  styles={['/assets/blog.css', '/assets/blog-post.css']}
+>
+  {unpublished && (
+    <div class="preview-banner" role="status">
+      Preview: this post is {d.draft ? 'a draft' : `scheduled for ${formatDate(d.publishDate)}`} and is not visible on the live site.
+    </div>
+  )}
+  <article class="post">
+    <header class="post-header loop-wrap">
+      <Breadcrumbs items={[{ name: 'Home', href: '/' }, { name: 'Blog', href: '/blog' }, ...(category ? [{ name: category.data.name, href: `/blog/category/${category.id}` }] : []), { name: d.title }]} />
+      {category && <a class="article-label" href={`/blog/category/${category.id}`}>{category.data.name}</a>}
+      <h1>{d.title}</h1>
+      <p class="post-dek">{d.description}</p>
+      <div class="byline">
+        {author?.data.avatar && <Image src={author.data.avatar} alt="" width={44} height={44} class="avatar" />}
+        <div>
+          <span>By <a href={`/blog/author/${author?.id}`} rel="author">{author?.data.name}</a>{author?.data.credentials && <>, {author.data.credentials}</>}</span>
+          {reviewer && (
+            <span class="reviewed">Reviewed by <a href={`/blog/author/${reviewer.id}`}>{reviewer.data.name}</a>{reviewer.data.credentials && <>, {reviewer.data.credentials}</>}</span>
+          )}
+          <span class="dates">
+            <time datetime={d.publishDate.toISOString()}>{formatDate(d.publishDate)}</time>
+            {d.updatedDate && <> · Updated <time datetime={d.updatedDate.toISOString()}>{formatDate(d.updatedDate)}</time></>}
+            {' '}· {minutes} min read
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <figure class="post-cover loop-wrap">
+      <Image src={d.cover} alt={d.coverAlt} widths={[480, 800, 1200, 1600]} sizes="(max-width: 1200px) 100vw, 1200px" loading="eager" fetchpriority="high" />
+    </figure>
+
+    <div class="post-layout loop-wrap">
+      <aside class="post-aside">
+        {toc.length > 2 && (
+          <nav class="toc" aria-labelledby="toc-title">
+            <p id="toc-title">On this page</p>
+            <ol>
+              {toc.map((h) => <li class={`depth-${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>)}
+            </ol>
+          </nav>
+        )}
+      </aside>
+
+      <div class="post-content">
+        {d.summary.length > 0 && (
+          <section class="key-takeaways" aria-labelledby="takeaways-title">
+            <h2 id="takeaways-title">Key takeaways</h2>
+            <ul>{d.summary.map((s) => <li>{s}</li>)}</ul>
+          </section>
+        )}
+
+        <div class="prose">
+          <Content />
+        </div>
+
+        {d.faqs.length > 0 && (
+          <section class="post-faq" aria-labelledby="faq-title">
+            <h2 id="faq-title">Frequently asked questions</h2>
+            {d.faqs.map((f, i) => (
+              <details open={i === 0}>
+                <summary>{f.question}</summary>
+                <p>{f.answer}</p>
+              </details>
+            ))}
+          </section>
+        )}
+
+        {d.sources.length > 0 && (
+          <section class="sources" aria-labelledby="sources-title">
+            <h2 id="sources-title">Sources</h2>
+            <ol>
+              {d.sources.map((s) => (
+                <li><a href={s.url} rel="noopener" target="_blank">{s.title}</a>{s.publisher && <>, {s.publisher}</>}</li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {category?.data.healthTopic && <aside class="blog-note"><strong>Health information note:</strong> {SITE.medicalDisclaimer}</aside>}
+
+        {d.tags.length > 0 && (
+          <ul class="tag-list" aria-label="Tags">
+            {d.tags.map((t) => <li><a href={`/blog/tag/${tagSlug(t)}`}>#{t}</a></li>)}
+          </ul>
+        )}
+
+        <ShareButtons url={canonical} title={d.title} />
+
+        {author && (
+          <section class="author-box" aria-label="About the author">
+            {author.data.avatar && <Image src={author.data.avatar} alt={author.data.name} width={80} height={80} class="avatar" />}
+            <div>
+              <p class="author-name"><a href={`/blog/author/${author.id}`}>{author.data.name}</a></p>
+              {(author.data.role || author.data.credentials) && <p class="author-role">{[author.data.role, author.data.credentials].filter(Boolean).join(' · ')}</p>}
+              <p>{author.data.bio}</p>
+            </div>
+          </section>
+        )}
+
+        <section class="post-cta">
+          <h2>Get personalized guidance for your next meal</h2>
+          <p>Scan a meal and see clear food signals plus one practical next step.</p>
+          <a class="loop-button" href={SITE.appStoreUrl}>Download {SITE.siteName} free</a>
+        </section>
+
+        <Newsletter />
+        <Comments />
+      </div>
+    </div>
+  </article>
+
+  {related.length > 0 && (
+    <section class="related loop-wrap" aria-labelledby="related-title">
+      <h2 id="related-title">Related articles</h2>
+      <div class="post-grid">{related.map((p) => <PostCard post={p} />)}</div>
+    </section>
+  )}
+</BaseLayout>

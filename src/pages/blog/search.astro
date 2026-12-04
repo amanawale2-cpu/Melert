@@ -1,0 +1,63 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../lib/site';
+---
+<BaseLayout
+  title={`Search the ${SITE.siteName} blog`}
+  description={`Search ${SITE.siteName} articles about meals, food habits, and everyday guidance.`}
+  noindex={true}
+  styles={['/assets/blog.css', '/assets/blog-post.css']}
+>
+  <section class="blog-main">
+    <div class="loop-wrap search-page">
+      <h1 class="list-title">Search the blog</h1>
+      <form role="search" action="/blog/search" class="search-form">
+        <label class="visually-hidden" for="q">Search articles</label>
+        <input id="q" name="q" type="search" placeholder="Try “breakfast” or “sodium”" autocomplete="off" />
+        <button class="loop-button" type="submit">Search</button>
+      </form>
+      <p class="search-status" aria-live="polite"></p>
+      <ol class="search-results"></ol>
+    </div>
+  </section>
+</BaseLayout>
+<script>
+  type Item = { type: string; title: string; url: string; description: string; category: string; tags: string[]; text: string };
+  const input = document.querySelector<HTMLInputElement>('#q')!;
+  const status = document.querySelector('.search-status')!;
+  const list = document.querySelector('.search-results')!;
+  let index: Item[] | null = null;
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+  async function run(q: string) {
+    q = q.trim().toLowerCase();
+    if (!q) { status.textContent = ''; list.innerHTML = ''; return; }
+    index ??= await fetch('/search.json').then((r) => r.json());
+    const terms = q.split(/\s+/);
+    const results = index!
+      .map((item) => {
+        const title = item.title.toLowerCase();
+        const meta = `${item.description} ${item.category} ${item.tags.join(' ')}`.toLowerCase();
+        const body = item.text.toLowerCase();
+        let score = 0;
+        for (const t of terms) {
+          if (title.includes(t)) score += 5;
+          if (meta.includes(t)) score += 3;
+          if (body.includes(t)) score += 1;
+          if (!title.includes(t) && !meta.includes(t) && !body.includes(t)) return { item, score: 0 };
+        }
+        return { item, score };
+      })
+      .filter((r) => r.score > 0)
+      .sort((a, b) => b.score - a.score);
+    status.textContent = `${results.length} result${results.length === 1 ? '' : 's'} for “${q}”`;
+    list.innerHTML = results
+      .map(({ item }) => `<li><a href="${esc(item.url)}">${esc(item.title)}</a>${item.category ? `<span class="article-label">${esc(item.category)}</span>` : ''}<p>${esc(item.description)}</p></li>`)
+      .join('');
+  }
+  const initial = new URLSearchParams(location.search).get('q') ?? '';
+  input.value = initial;
+  run(initial);
+  let t: number | undefined;
+  input.addEventListener('input', () => { clearTimeout(t); t = window.setTimeout(() => run(input.value), 150); });
+</script>

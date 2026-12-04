@@ -1,0 +1,43 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BlogList from '../../components/BlogList.astro';
+import { getPosts, postUrl } from '../../lib/posts';
+import { SITE, SITE_URL, absoluteUrl } from '../../lib/site';
+
+const posts = await getPosts();
+const featured = posts.find((p) => p.data.featured) ?? posts[0];
+const rest = posts.filter((p) => p !== featured);
+const perPage = SITE.postsPerPage || 9;
+const pagePosts = rest.slice(0, perPage);
+const lastPage = Math.max(1, Math.ceil(rest.length / perPage));
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'Blog',
+  '@id': `${SITE_URL}/blog#blog`,
+  name: `${SITE.siteName} Journal`,
+  url: absoluteUrl('/blog'),
+  publisher: { '@id': `${SITE_URL}/#organization` },
+  blogPost: posts.slice(0, 20).map((p) => ({ '@type': 'BlogPosting', headline: p.data.title, url: absoluteUrl(postUrl(p)), datePublished: p.data.publishDate.toISOString() })),
+};
+---
+<BaseLayout
+  title={`${SITE.siteName} Journal | Everyday food guidance`}
+  description="Practical articles from Melert about meal decisions, food patterns, and personalized wellness guidance."
+  schema={schema}
+  styles={['/assets/blog.css', '/assets/blog-post.css']}
+>
+  <section class="blog-hero">
+    <div class="loop-wrap">
+      <p class="loop-kicker">The {SITE.siteName} journal</p>
+      <h1>Food guidance for everyday decisions.</h1>
+      <p>Clear, practical ideas for understanding meals, building food awareness, and choosing what feels right for you.</p>
+    </div>
+  </section>
+  <section class="blog-main">
+    <div class="loop-wrap">
+      <BlogList posts={pagePosts} featured={featured} currentPage={1} lastPage={lastPage} />
+      <aside class="blog-note"><strong>A note on wellness guidance:</strong> {SITE.medicalDisclaimer}</aside>
+    </div>
+  </section>
+</BaseLayout>

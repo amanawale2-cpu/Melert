@@ -1,0 +1,12 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout title="Page not found | Melert" description="The page you are looking for could not be found." noindex={true} styles={['/assets/blog.css', '/assets/blog-post.css']}>
+  <section class="blog-main">
+    <div class="loop-wrap centered">
+      <p class="loop-kicker">404</p>
+      <h1 class="list-title">We couldn’t find that page.</h1>
+      <p>It may have moved. Try the <a href="/blog">blog</a>, <a href="/blog/search">search</a>, or go back to the <a href="/">homepage</a>.</p>
+    </div>
+  </section>
+</BaseLayout>

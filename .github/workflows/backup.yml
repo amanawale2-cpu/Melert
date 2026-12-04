@@ -1,0 +1,35 @@
+name: Weekly content backup
+
+# Git already keeps every revision. This adds a weekly, downloadable snapshot of
+# all posts, images and settings plus portable JSON and WordPress (WXR) exports,
+# kept for 90 days under Actions → this workflow → Artifacts.
+on:
+  schedule:
+    - cron: '0 3 * * 1'   # Mondays 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run export
+      - name: Bundle snapshot
+        run: |
+          STAMP=$(date -u +%Y-%m-%d)
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+          tar -czf "melert-backup-$STAMP.tar.gz" src/content src/assets src/data public/admin/config.yml exports
+      - uses: actions/upload-artifact@v4
+        with:
+          name: melert-backup-${{ env.STAMP }}
+          path: melert-backup-*.tar.gz
+          retention-days: 90

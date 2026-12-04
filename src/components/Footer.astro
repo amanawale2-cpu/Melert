@@ -1,0 +1,22 @@
+---
+import { SITE } from '../lib/site';
+const year = new Date().getFullYear();
+---
+<footer class="loop-footer">
+  <div class="loop-wrap footer-inner">
+    <a class="loop-brand" href="/" aria-label={`${SITE.siteName} home`}>
+      <img class="melert-wordmark" src="/assets/melert-logo-white.svg" alt={`${SITE.siteName} logo`} width="132" height="36" loading="lazy" />
+    </a>
+    <p>{SITE.tagline}</p>
+    <div>
+      <a href="/diabetes">Diabetes guidance</a>
+      <a href="/cholesterol">Cholesterol guidance</a>
+      <a href="/high-blood-pressure">High blood pressure guidance</a>
+      <a href="/blog">Blog</a>
+      <a href="/rss.xml">RSS feed</a>
+      <a href="/privacy">Privacy policy</a>
+      <a href={SITE.appStoreUrl}>Download for iPhone</a>
+    </div>
+    <small>© {year} {SITE.siteName}. General wellness guidance only.</small>
+  </div>
+</footer>

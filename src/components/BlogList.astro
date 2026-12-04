@@ -1,0 +1,53 @@
+---
+import { getCollection } from 'astro:content';
+import PostCard from './PostCard.astro';
+import { postUrl, type Post } from '../lib/posts';
+import { Image } from 'astro:assets';
+
+export interface Props {
+  posts: Post[];
+  featured?: Post;
+  currentPage?: number;
+  lastPage?: number;
+  baseHref?: string;
+  activeCategory?: string;
+}
+const { posts, featured, currentPage = 1, lastPage = 1, baseHref = '/blog', activeCategory } = Astro.props;
+const categories = (await getCollection('categories')).sort((a, b) => a.data.name.localeCompare(b.data.name));
+const pageHref = (n: number) => (n === 1 ? baseHref : `${baseHref}/page/${n}`);
+---
+<nav class="category-nav" aria-label="Blog categories">
+  <a href="/blog" aria-current={!activeCategory ? 'page' : undefined}>All</a>
+  {categories.map((c) => <a href={`/blog/category/${c.id}`} aria-current={activeCategory === c.id ? 'page' : undefined}>{c.data.name}</a>)}
+  <a class="search-link" href="/blog/search">Search</a>
+</nav>
+
+{featured && (
+  <article class="featured-story">
+    <div class="featured-copy">
+      <span class="article-label">Featured guide</span>
+      <h2><a href={postUrl(featured)}>{featured.data.title}</a></h2>
+      <p>{featured.data.description}</p>
+      <a class="read-more" href={postUrl(featured)}>Read the guide <span aria-hidden="true">→</span></a>
+    </div>
+    <a class="featured-image" href={postUrl(featured)} tabindex="-1" aria-hidden="true">
+      <Image src={featured.data.cover} alt="" width={900} height={600} fit="cover" loading="eager" fetchpriority="high" />
+    </a>
+  </article>
+)}
+
+{posts.length > 0 ? (
+  <div class="post-grid">{posts.map((p, i) => <PostCard post={p} eager={!featured && i < 3} />)}</div>
+) : (
+  !featured && <p class="empty-state">New articles are on the way. In the meantime, see how <a href="/#how">Melert works</a>.</p>
+)}
+
+{lastPage > 1 && (
+  <nav class="pagination" aria-label="Pagination">
+    {currentPage > 1 && <a rel="prev" href={pageHref(currentPage - 1)}>← Newer</a>}
+    {Array.from({ length: lastPage }, (_, i) => i + 1).map((n) =>
+      n === currentPage ? <span aria-current="page">{n}</span> : <a href={pageHref(n)}>{n}</a>,
+    )}
+    {currentPage < lastPage && <a rel="next" href={pageHref(currentPage + 1)}>Older →</a>}
+  </nav>
+)}
